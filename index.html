@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketch Relay – Host Screen</title>
+<style>
+  :root{
+    --bg:#fff8ef; --ink:#1f1b2e; --muted:#6b6478; --card:#ffffff;
+    --write:#2f6fed; --draw:#e8512f; --guess:#14a37f; --accent:#f4b400;
+    --line:#ece3d6; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.4}
+  .wrap{max-width:1100px;margin:0 auto;padding:20px 24px 40px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  .logo{font-weight:800;font-size:28px;letter-spacing:-.5px}
+  .logo span{color:var(--draw)}
+  .tag{color:var(--muted);font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 2px 0 rgba(0,0,0,.03)}
+  h2{margin:0 0 12px;font-size:22px}
+  label{font-weight:600;display:block;margin:12px 0 6px}
+  textarea,input,select{font:inherit;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fffdf9;color:var(--ink)}
+  textarea{min-height:230px;resize:vertical}
+  .grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .row>*{flex:1}
+  button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;background:var(--ink);color:#fff;transition:transform .05s}
+  button:active{transform:translateY(1px)}
+  button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+  button.big{font-size:20px;padding:14px 26px}
+  button.accent{background:var(--accent);color:var(--ink)}
+  button:disabled{opacity:.4;cursor:default}
+  .hint{color:var(--muted);font-size:14px;margin-top:6px}
+  .err{color:#c0392b;font-weight:600;margin-top:10px;min-height:1.4em}
+  .hidden{display:none!important}
+  ol.how{padding-left:22px;margin:6px 0}
+  ol.how li{margin:6px 0}
+
+  /* round screen */
+  .phasebar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:16px}
+  .pill{display:inline-block;padding:6px 14px;border-radius:999px;color:#fff;font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:.5px}
+  .pill.write{background:var(--write)} .pill.draw{background:var(--draw)} .pill.guess{background:var(--guess)}
+  .phasetitle{font-size:34px;font-weight:800;margin:0}
+  .steps{color:var(--muted);font-weight:600}
+  .timerbox{display:flex;align-items:center;gap:16px;margin-left:auto}
+  .timer{font-variant-numeric:tabular-nums;font-size:64px;font-weight:800;min-width:170px;text-align:right}
+  .timer.low{color:var(--draw);animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.45}}
+  .progress{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:18px}
+  .progress>div{height:100%;background:var(--accent);width:100%;transition:width .25s linear}
+  .instr{font-size:20px;margin:0 0 14px}
+  table{width:100%;border-collapse:collapse;font-size:19px}
+  th{text-align:left;color:var(--muted);font-size:14px;text-transform:uppercase;letter-spacing:.5px;padding:6px 10px;border-bottom:2px solid var(--line)}
+  td{padding:9px 10px;border-bottom:1px solid var(--line)}
+  td.name{font-weight:800}
+  td.arrow{color:var(--muted)}
+  .reach{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:8px}
+  .reach .r{display:flex;align-items:center;gap:8px}
+  .reach .r span{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .reach select{width:auto;flex:none;padding:6px 8px}
+  .via{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:8px;font-size:15px;font-weight:700;background:#e7f6f1;color:#0d7a5e}
+  .ill{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
+  .ill label{font-weight:500;margin:4px 0;display:flex;align-items:center;gap:8px}
+  .ill input{width:auto;margin:0}
+  .methods{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+  .mcard{flex:1;min-width:200px;background:#fdf0ec;border-radius:12px;padding:10px 14px;font-size:16px}
+  .mcard b{display:block;font-size:18px;margin-bottom:2px}
+  .chip{display:inline-block;padding:2px 10px;border-radius:8px;background:#f3ede4;font-weight:700}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+  /* reveal */
+  .chainhead{font-size:30px;font-weight:800;margin:0 0 4px}
+  .chainlist{list-style:none;padding:0;margin:16px 0 0}
+  .chainlist li{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;margin-bottom:8px;background:#faf5ee;opacity:.35;transition:all .25s}
+  .chainlist li.on{opacity:1;background:#fff;border:1.5px solid var(--line);box-shadow:0 2px 6px rgba(0,0,0,.05)}
+  .chainlist li.now{outline:3px solid var(--accent)}
+  .chainlist .num{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+  .chainlist .who{font-weight:800;font-size:20px;min-width:140px}
+  .spot{font-size:24px;margin:14px 0 0;padding:14px 18px;background:#fff4cf;border-radius:12px}
+
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(31,27,46,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+  .modal{background:#fff;border-radius:20px;max-width:900px;width:100%;max-height:90vh;overflow:auto;padding:24px}
+  .ideas{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+  .idea{padding:12px 14px;background:#faf5ee;border-radius:12px;font-size:19px}
+  .idea b{color:var(--draw);margin-right:6px}
+  .kbd{font-size:13px;color:var(--muted);margin-top:14px}
+  @media (max-width:760px){.grid2{grid-template-columns:1fr}.ideas{grid-template-columns:1fr}.timer{font-size:44px;min-width:110px}.phasetitle{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="logo">Sketch<span>Relay</span></div>
+      <div class="tag">The telephone game with drawings: played on paper, run from one shared screen</div>
+    </div>
+    <button class="ghost" id="ideasBtn" title="Show prompt ideas">💡 Prompt ideas</button>
+  </header>
+
+  <!-- SETUP -->
+  <section id="setup">
+    <div class="grid2">
+      <div class="card">
+        <h2>Players</h2>
+        <label for="names">One name per line (3–10 players). The order is the passing circle.</label>
+        <textarea id="names" spellcheck="false">Player 1
+Player 2
+Player 3
+Player 4</textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="ghost" id="shuffleBtn">🔀 Shuffle order</button>
+        </div>
+        <label style="margin-top:16px">📬 How does each player want to <i>receive</i> items?</label>
+        <div class="hint" style="margin-top:0">Ask each person. The player before them will send to them this way.</div>
+        <div id="reach" class="reach"></div>
+        <div class="err" id="err"></div>
+      </div>
+      <div class="card">
+        <h2>Game settings</h2>
+        <label for="steps">Steps per chain</label>
+        <select id="steps"></select>
+        <div class="hint">One step per player gives the full circle. Fewer steps make a shorter game.</div>
+        <div class="row">
+          <div><label for="tWrite">Write (sec)</label><input id="tWrite" type="number" min="15" max="300" value="60"></div>
+          <div><label for="tDraw">Illustrate (sec)</label><input id="tDraw" type="number" min="30" max="600" value="90"></div>
+          <div><label for="tGuess">Describe (sec)</label><input id="tGuess" type="number" min="15" max="300" value="45"></div>
+        </div>
+        <div class="hint">Add about 30 seconds per turn for people to photograph and send.</div>
+        <label>🎨 Ways to illustrate</label>
+        <div class="ill">
+          <label><input type="checkbox" class="illc" value="draw" checked> ✏️ Draw it</label>
+          <label><input type="checkbox" class="illc" value="gif" checked> 🎞️ Pick a GIF</label>
+          <label><input type="checkbox" class="illc" value="emoji" checked> 😀 Emoji only</label>
+          <label><input type="checkbox" class="illc" value="photo"> 📷 Photo of real stuff</label>
+        </div>
+        <select id="illMode" style="margin-top:8px">
+          <option value="choice">Players choose any checked method</option>
+          <option value="rotate">Surprise! The screen picks one method each round</option>
+        </select>
+        <label><input type="checkbox" id="sound" checked style="width:auto;margin-right:8px">Beep when time is up</label>
+        <div style="margin-top:16px"><button class="big accent" id="startBtn">Start game ▶</button></div>
+        <div class="hint" id="estimate"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <h2>How to play (read this out loud)</h2>
+      <ol class="how">
+        <li>Everyone needs <b>paper and a pen</b> (or any drawing app) and a way to <b>DM</b> the next player. Each person picks how they want to receive items: Google Chat, WhatsApp, Teams, email, whatever works. The screen shows which one to use.</li>
+        <li><b>Everyone plays at the same time.</b> In each step, all players work on a different chain at once.</li>
+        <li><b>Write:</b> privately, write a short, funny sentence. Stuck? Click 💡 and secretly pick one.</li>
+        <li><b>Pass:</b> send your item as a <b>private DM</b> to the person shown in the <b>Send to</b> column. <b>Never post in the group chat</b> until the reveal! You'll always send to the same person.</li>
+        <li><b>Keep everything you make.</b> You'll show it yourself at the reveal.</li>
+        <li><b>Illustrate:</b> show the sentence you received without using words: draw it, pick a GIF, use emoji only, or snap a photo of real stuff around you (the screen shows which ones are allowed). No letters or numbers, and no GIFs with captions!</li>
+        <li><b>Describe:</b> look at the picture you received and write in one sentence what you think it shows.</li>
+        <li>Keep alternating. At the end, we <b>reveal each chain</b> step by step. When the screen calls your name, post that page in the <b>group chat</b> or hold it up to the camera. 😄</li>
+        <li><b>Label every page</b> in a corner with the chain name and step number shown on screen, e.g. <span class="chip">Priya #3</span>.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ROUND -->
+  <section id="round" class="hidden">
+    <div class="card">
+      <div class="phasebar">
+        <div>
+          <span class="pill" id="phasePill">Write</span>
+          <div class="steps" id="stepLabel" style="margin-top:6px"></div>
+          <h1 class="phasetitle" id="phaseTitle"></h1>
+        </div>
+        <div class="timerbox"><div class="timer" id="timer">0:00</div></div>
+      </div>
+      <div class="progress"><div id="bar"></div></div>
+      <p class="instr" id="instr"></p>
+      <div class="methods" id="methods"></div>
+      <table>
+        <thead><tr><th>Player</th><th>Works on chain</th><th>Label page</th><th></th><th>Then send to</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="controls">
+        <button id="pauseBtn">⏸ Pause</button>
+        <button class="ghost" id="addBtn">+30 sec</button>
+        <button class="ghost" id="prevBtn">◀ Back a step</button>
+        <button class="accent" id="nextBtn">Next step ▶</button>
+        <button class="ghost" id="quitBtn" style="margin-left:auto">✕ End game</button>
+      </div>
+      <div class="kbd">Shortcuts: Space = pause/resume · N = next step · I = prompt ideas</div>
+    </div>
+  </section>
+
+  <!-- REVEAL -->
+  <section id="reveal" class="hidden">
+    <div class="card">
+      <div class="steps" id="chainCount"></div>
+      <h1 class="chainhead" id="chainHead"></h1>
+      <div class="hint">Click <b>Reveal next</b> each time. The highlighted person shares their page on camera or pastes it into the chat.</div>
+      <div class="spot" id="spot"></div>
+      <ul class="chainlist" id="chainList"></ul>
+      <div class="controls">
+        <button class="ghost" id="rPrev">◀ Previous chain</button>
+        <button class="accent big" id="rNext">Reveal next ▶</button>
+        <button class="ghost" id="rNextChain">Next chain ⏭</button>
+        <button class="ghost" id="newGame" style="margin-left:auto">🔁 New game</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- IDEAS MODAL -->
+<div class="overlay hidden" id="ideasModal">
+  <div class="modal">
+    <h2>💡 Secretly pick one, but don't say which!</h2>
+    <div class="ideas" id="ideasList"></div>
+    <div class="row">
+      <button class="ghost" id="moreIdeas">🎲 New ideas</button>
+      <button id="closeIdeas">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const PROMPTS = [
+    "A cow taking a selfie in the middle of traffic",
+    "Grandma winning a cricket match single-handedly",
+    "A turkey escaping Thanksgiving dinner on a scooter",
+    "The chai is too hot and the meeting started",
+    "An auto-rickshaw driving through a car wash",
+    "A cowboy trying spicy biryani for the first time",
+    "A monkey stealing someone's samosa",
+    "Your Wi-Fi dies right before you present",
+    "An alligator at a Mardi Gras parade",
+    "A wedding where the horse refuses to walk",
+    "Someone on mute giving an amazing speech",
+    "A dog who is a better coder than me",
+    "Fireworks for Diwali scaring the neighbor's cat",
+    "A pizza with mango pickle on it",
+    "The boss is on vacation and nobody knows what to do",
+    "A superhero whose only power is making tea",
+    "Two people bargaining at a market over one tomato",
+    "Snow falling for the first time on a palm tree",
+    "A train so crowded the cow got a seat",
+    "A robot learning to dance Bhangra",
+    "Grilling hot dogs in the rain",
+    "Too many tabs open in the brain",
+    "A giant mosquito asking for a high-five",
+    "Monsoon rain turning the street into a river",
+    "A cat attending an online class",
+    "The world's longest buffet line",
+    "Someone sneezing during a yoga class",
+    "An elephant stuck in an elevator",
+    "Football player confused by a cricket bat",
+    "A laptop that runs on coffee",
+    "Mom finding out you skipped breakfast",
+    "A crocodile wearing sunglasses at the beach",
+    "Pani puri explosion",
+    "A snowman melting in Louisiana summer",
+    "Dancing at the office party like nobody's watching",
+    "The printer is on fire again",
+    "A parrot repeating your password",
+    "Kite flying contest gone wrong",
+    "A peacock showing off to a chicken",
+    "Learning to drive in rush-hour traffic",
+    "A crawfish boil with uninvited guests",
+    "A cricket ball breaking the neighbor's window",
+    "Ordering food and getting the wrong thing",
+    "A ghost who is afraid of people",
+    "A spicy pepper crying",
+    "Video call where everyone talks at once",
+    "A tiger at a job interview",
+    "A banana wearing a tuxedo",
+    "Jet lag at 3 a.m. eating cereal",
+    "A Bollywood dance-off in a grocery store"
+  ];
+
+  const $ = id => document.getElementById(id);
+  const fmt = s => { s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  let players=[], S=0, step=0, remaining=0, total=0, running=false, tickId=null, lastTs=0;
+  let rChain=0, rShown=0, stepsTouched=false;
+
+  function readNames(){
+    return $("names").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  }
+  const ILL = {
+    draw:  {icon:"✏️", name:"Draw it",   rule:"Paper or any drawing app. No letters or numbers. Photograph it and send."},
+    gif:   {icon:"🎞️", name:"Pick a GIF", rule:"Use your chat's GIF button. No GIFs with captions or words!"},
+    emoji: {icon:"😀", name:"Emoji only", rule:"Send a string of emoji. No letters or numbers at all."},
+    photo: {icon:"📷", name:"Photo of real stuff", rule:"Arrange objects around you (mug, shoes, fruit...) and snap a photo."}
+  };
+  let illPlan = {}; // step -> method (rotate mode)
+  function allowedIll(){
+    const a=[...document.querySelectorAll(".illc")].filter(c=>c.checked).map(c=>c.value);
+    return a.length ? a : ["draw"];
+  }
+  function illFor(k){
+    const allowed = allowedIll();
+    if($("illMode").value!=="rotate") return allowed;
+    if(!illPlan[k] || !allowed.includes(illPlan[k])){
+      const prevM = illPlan[k-2];
+      const pool = allowed.length>1 ? allowed.filter(m=>m!==prevM) : allowed;
+      illPlan[k] = pool[Math.floor(Math.random()*pool.length)];
+    }
+    return [illPlan[k]];
+  }
+
+  function phaseOf(k){ return k===0 ? "write" : (k%2===1 ? "draw" : "guess"); }
+  function phaseTime(k){
+    const p=phaseOf(k);
+    const v = p==="write" ? +$("tWrite").value : p==="draw" ? +$("tDraw").value : +$("tGuess").value;
+    return Math.max(10, v||60);
+  }
+  // In step k, player i holds the chain started by player (i-k) mod N
+  function chainOwner(i,k){ const n=players.length; return ((i-k)%n+n)%n; }
+
+  const METHODS = ["Google Chat","WhatsApp","Teams","Email","Other"];
+  const reachMap = {};
+  function renderReach(){
+    const names = readNames().slice(0,10);
+    $("reach").innerHTML = names.map((nm,i)=>{
+      const cur = reachMap[nm.toLowerCase()] || "Google Chat";
+      return "<div class='r'><span title='"+esc(nm)+"'>"+esc(nm)+"</span><select data-n='"+esc(nm.toLowerCase())+"'>"+
+        METHODS.map(m=>"<option"+(m===cur?" selected":"")+">"+m+"</option>").join("")+"</select></div>";
+    }).join("");
+    $("reach").querySelectorAll("select").forEach(s=>{
+      reachMap[s.dataset.n]=s.value;
+      s.addEventListener("change",()=>{ reachMap[s.dataset.n]=s.value; });
+    });
+  }
+  const via = nm => reachMap[nm.toLowerCase()] || "Google Chat";
+
+  function refreshSteps(){
+    renderReach();
+    const n = readNames().length;
+    const sel=$("steps"); const prev=+sel.value;
+    sel.innerHTML="";
+    const max = Math.max(3, Math.min(n,10));
+    for(let s=3;s<=max;s++){
+      const o=document.createElement("option");
+      o.value=s; o.textContent = s + " steps" + (s===n ? " (full circle)" : "");
+      sel.appendChild(o);
+    }
+    sel.value = (stepsTouched && prev>=3 && prev<=max) ? prev : Math.min(max, n>=3?n:3);
+    updateEstimate();
+  }
+  function updateEstimate(){
+    const s=+$("steps").value||0; if(!s){$("estimate").textContent="";return;}
+    let t=0; for(let k=0;k<s;k++){ const p=phaseOf(k); t+= (p==="write"?+$("tWrite").value:p==="draw"?+$("tDraw").value:+$("tGuess").value) + 30; }
+    const n = readNames().length;
+    t += n * s * 12; // reveal time, approx.
+    $("estimate").textContent = "Estimated game length: about " + Math.round(t/60) + " minutes, including passing and the reveal.";
+  }
+
+  function start(){
+    const names = readNames();
+    const err=$("err"); err.textContent="";
+    if(names.length<3){ err.textContent="You need at least 3 players."; return; }
+    if(names.length>10){ err.textContent="Maximum is 10 players."; return; }
+    const lower = names.map(n=>n.toLowerCase());
+    if(new Set(lower).size!==names.length){ err.textContent="Each name must be different (add an initial if two people share a name)."; return; }
+    players=names; S=+$("steps").value; step=0; illPlan={};
+    show("round"); loadStep();
+  }
+
+  function loadStep(){
+    const p=phaseOf(step);
+    const pill=$("phasePill"); pill.className="pill "+p;
+    pill.textContent = p==="write" ? "Write" : p==="draw" ? "Illustrate" : "Describe";
+    $("stepLabel").textContent = "Step " + (step+1) + " of " + S;
+    const ms = p==="draw" ? illFor(step) : [];
+    $("phaseTitle").textContent =
+      p==="write" ? "Write a secret sentence ✍️" :
+      p==="draw"  ? (ms.length===1 ? ILL[ms[0]].name + "! " + ILL[ms[0]].icon : "Illustrate what you received 🎨") :
+                    "Describe the picture you received 🔎";
+    $("instr").innerHTML =
+      p==="write" ? "Write something short and funny. Don't let anyone see it! Then <b>DM</b> it to the next person. Need ideas? Press <b>I</b>." :
+      p==="draw"  ? (ms.length===1 ? "This round everyone uses the same method. " : "Pick <b>any one</b> of these methods. ") + "When the time is up, <b>DM</b> it to the next person (not the group chat!)." :
+                    "Look at the picture you were sent and write <b>one sentence</b> for what it shows. Then <b>DM</b> your sentence to the next person.";
+    $("methods").innerHTML = ms.map(m=>"<div class='mcard'><b>"+ILL[m].icon+" "+ILL[m].name+"</b>"+ILL[m].rule+"</div>").join("");
+    const last = step===S-1;
+    let html="";
+    players.forEach((name,i)=>{
+      const owner = players[chainOwner(i,step)];
+      const nx = players[(i+1)%players.length];
+      const to = last ? "<span class='chip'>Keep it for the reveal</span>" : esc(nx)+"<span class='via'>"+esc(via(nx))+"</span>";
+      html += "<tr><td class='name'>"+esc(name)+"</td><td>"+esc(owner)+"'s chain</td><td><span class='chip'>"+esc(owner)+" #"+(step+1)+"</span></td><td class='arrow'>➜</td><td>"+to+"</td></tr>";
+    });
+    $("tbody").innerHTML=html;
+    $("prevBtn").disabled = step===0;
+    $("nextBtn").textContent = last ? "Go to reveal 🎉" : "Next step ▶";
+    total = remaining = phaseTime(step);
+    running = true; lastTs = performance.now();
+    $("pauseBtn").textContent="⏸ Pause";
+    renderTimer();
+    clearInterval(tickId); tickId=setInterval(tick,200);
+  }
+
+  function tick(){
+    const now=performance.now();
+    if(running){
+      const before=remaining;
+      remaining -= (now-lastTs)/1000;
+      if(before>0 && remaining<=0){ remaining=0; running=false; beep(); $("pauseBtn").textContent="▶ Resume"; }
+    }
+    lastTs=now; renderTimer();
+  }
+  function renderTimer(){
+    $("timer").textContent = remaining<=0 ? "Time!" : fmt(remaining);
+    $("timer").classList.toggle("low", remaining<=10);
+    $("bar").style.width = (total? Math.max(0,remaining/total*100):0) + "%";
+  }
+
+  let actx=null;
+  function beep(){
+    if(!$("sound").checked) return;
+    try{
+      actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+      [0,0.25,0.5].forEach((d,j)=>{
+        const o=actx.createOscillator(), g=actx.createGain();
+        o.frequency.value = j===2?880:660; o.type="triangle";
+        g.gain.setValueAtTime(0.0001, actx.currentTime+d);
+        g.gain.exponentialRampToValueAtTime(0.3, actx.currentTime+d+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime+d+0.22);
+        o.connect(g).connect(actx.destination); o.start(actx.currentTime+d); o.stop(actx.currentTime+d+0.25);
+      });
+    }catch(e){}
+  }
+  function unlockAudio(){ try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume(); }catch(e){} }
+
+  function togglePause(){
+    if(remaining<=0) return;
+    running=!running; lastTs=performance.now();
+    $("pauseBtn").textContent = running ? "⏸ Pause" : "▶ Resume";
+  }
+  function next(){
+    if(step<S-1){ step++; loadStep(); }
+    else { clearInterval(tickId); rChain=0; rShown=0; show("reveal"); renderReveal(); }
+  }
+
+  // REVEAL
+  function renderReveal(){
+    const n=players.length;
+    $("chainCount").textContent = "Chain " + (rChain+1) + " of " + n;
+    $("chainHead").textContent = players[rChain] + "'s chain";
+    let html="";
+    for(let k=0;k<S;k++){
+      const who = players[(rChain+k)%n];
+      const p=phaseOf(k);
+      const what = p==="write" ? "the original sentence ✍️" : p==="draw" ? "their picture 🎨" : "their guess 🔎";
+      const cls = (k<rShown?"on":"") + (k===rShown-1?" now":"");
+      html += "<li class='"+cls+"'><div class='num'>"+(k+1)+"</div><div class='who'>"+esc(who)+"</div><div>"+(k<rShown? "shows "+what : "…")+"</div></li>";
+    }
+    $("chainList").innerHTML=html;
+    if(rShown===0) $("spot").innerHTML = "Ready? Click <b>Reveal next</b> to start <b>"+esc(players[rChain])+"</b>'s chain.";
+    else if(rShown<S){
+      const who=players[(rChain+rShown-1)%n];
+      $("spot").innerHTML = "🎤 <b>"+esc(who)+"</b>, show us page <span class='chip'>"+esc(players[rChain])+" #"+rShown+"</span>";
+    } else {
+      $("spot").innerHTML = "🎉 That's the whole chain! <b>"+esc(players[rChain])+"</b>, read your original sentence again. How close did it get?";
+    }
+    $("rPrev").disabled = rChain===0;
+    $("rNext").textContent = rShown<S ? "Reveal next ▶" : (rChain<n-1 ? "Next chain ⏭" : "All done 🎉");
+    $("rNext").disabled = rShown>=S && rChain>=n-1;
+    $("rNextChain").disabled = rChain>=n-1;
+  }
+  function revealNext(){
+    if(rShown<S){ rShown++; }
+    else if(rChain<players.length-1){ rChain++; rShown=0; }
+    renderReveal();
+  }
+
+  // IDEAS
+  function showIdeas(){
+    const pick = PROMPTS.slice().sort(()=>Math.random()-.5).slice(0,10);
+    $("ideasList").innerHTML = pick.map((p,i)=>"<div class='idea'><b>"+(i+1)+"</b>"+esc(p)+"</div>").join("");
+    $("ideasModal").classList.remove("hidden");
+  }
+  function hideIdeas(){ $("ideasModal").classList.add("hidden"); }
+
+  function show(id){
+    ["setup","round","reveal"].forEach(s=>$(s).classList.toggle("hidden", s!==id));
+    window.scrollTo(0,0);
+  }
+
+  // WIRING
+  $("names").addEventListener("input", refreshSteps);
+  $("steps").addEventListener("change", ()=>{ stepsTouched=true; });
+  ["steps","tWrite","tDraw","tGuess"].forEach(id=>$(id).addEventListener("input", updateEstimate));
+  $("shuffleBtn").onclick = ()=>{
+    const a=readNames(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+    $("names").value=a.join("\n"); refreshSteps();
+  };
+  $("startBtn").onclick = ()=>{ unlockAudio(); start(); };
+  $("pauseBtn").onclick = togglePause;
+  $("addBtn").onclick = ()=>{ remaining+=30; total=Math.max(total,remaining); if(!running){running=true;lastTs=performance.now();$("pauseBtn").textContent="⏸ Pause";} renderTimer(); };
+  $("prevBtn").onclick = ()=>{ if(step>0){ step--; loadStep(); } };
+  $("nextBtn").onclick = next;
+  $("quitBtn").onclick = ()=>{ if(confirmInline()) { clearInterval(tickId); show("setup"); } };
+  $("rNext").onclick = revealNext;
+  $("rNextChain").onclick = ()=>{ if(rChain<players.length-1){ rChain++; rShown=0; renderReveal(); } };
+  $("rPrev").onclick = ()=>{ if(rChain>0){ rChain--; rShown=0; renderReveal(); } };
+  $("newGame").onclick = ()=>show("setup");
+  $("ideasBtn").onclick = showIdeas;
+  $("moreIdeas").onclick = showIdeas;
+  $("closeIdeas").onclick = hideIdeas;
+  $("ideasModal").addEventListener("click", e=>{ if(e.target.id==="ideasModal") hideIdeas(); });
+
+  // two-click confirm (no browser dialogs, iframe-safe)
+  let quitArmed=false, quitTimer=null;
+  function confirmInline(){
+    if(quitArmed){ quitArmed=false; $("quitBtn").textContent="✕ End game"; return true; }
+    quitArmed=true; $("quitBtn").textContent="Click again to end";
+    clearTimeout(quitTimer); quitTimer=setTimeout(()=>{quitArmed=false;$("quitBtn").textContent="✕ End game";},3000);
+    return false;
+  }
+
+  document.addEventListener("keydown", e=>{
+    if(e.target.tagName==="TEXTAREA"||e.target.tagName==="INPUT"||e.target.tagName==="SELECT") return;
+    const k=e.key.toLowerCase();
+    if(k==="i"){ $("ideasModal").classList.contains("hidden") ? showIdeas() : hideIdeas(); }
+    else if(k==="escape"){ hideIdeas(); }
+    else if(!$("round").classList.contains("hidden")){
+      if(k===" "){ e.preventDefault(); togglePause(); }
+      else if(k==="n"){ next(); }
+    } else if(!$("reveal").classList.contains("hidden")){
+      if(k===" "||k==="n"){ e.preventDefault(); revealNext(); }
+    }
+  });
+
+  refreshSteps();
+})();
+</script>
+</body>
+</html>
